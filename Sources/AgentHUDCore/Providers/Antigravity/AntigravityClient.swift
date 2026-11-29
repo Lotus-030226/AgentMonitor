@@ -122,8 +122,10 @@ struct AntigravityClient: Sendable {
                     .replacingOccurrences(of: "_", with: " ").replacingOccurrences(of: "-", with: " ")
                 let duration: TimeInterval? = cadence.contains("weekly") ? 604800
                     : cadence.contains("five hour") || cadence.contains("5 hour") ? 18000 : nil
+                // A window that was never used has no reset time; Antigravity writes it as the Unix epoch.
+                let reset = DateParsing.internet(bucket["resetTime"].stringValue).flatMap { $0.timeIntervalSince1970 > 0 ? $0 : nil }
                 found.append((index, group["displayName"].stringValue, .init(id: "antigravity:\(id)", label: label, remaining: fraction * 100,
-                    reset: DateParsing.internet(bucket["resetTime"].stringValue), duration: duration)))
+                    reset: reset, duration: duration)))
             }
         }
         // One group's windows are the account's main set, known by their period alone and plan-wide; with several groups
