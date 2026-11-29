@@ -25,6 +25,16 @@ struct IslandHoverPopover<Content: View>: NSViewRepresentable {
     }
 }
 
+/// Only one row's details show at a time, so details of nested or neighbouring rows never stack.
+@MainActor
+enum IslandHoverDetails {
+    weak static var shown: NSView?
+    static var dismissShown: () -> Void = {}
+    /// The enter order of the row that shows details. A row with an older enter does not take them back.
+    static var shownEnter = 0
+    static var enters = 0
+}
+
 final class IslandHoverAnchorView<Content: View>: NSView {
     var onHover: (Bool) -> Void = { _ in }
     var mouseLocation: @MainActor () -> CGPoint = { NSEvent.mouseLocation }
@@ -36,6 +46,9 @@ final class IslandHoverAnchorView<Content: View>: NSView {
     private typealias Details = NSHostingView<ModifiedContent<Content, HUDLookEnvironment>>
     /// Most rows are never hovered, so the panel and its hosting view wait for the first show.
     private var popup: (panel: OverlayPanel, details: Details)?
+    /// Checks the pointer while the details show, because a missed exit otherwise leaves them on the screen.
+    private var watchdog: Timer?
+    private var enterOrder = 0
 
     init(content: Content, look: HUDLook) {
         self.content = content
@@ -58,6 +71,8 @@ final class IslandHoverAnchorView<Content: View>: NSView {
     }
 
     override func mouseEntered(with event: NSEvent) {
+        IslandHoverDetails.enters += 1
+        enterOrder = IslandHoverDetails.enters
         trackPointer(event)
         onHover(true)
     }
@@ -66,6 +81,7 @@ final class IslandHoverAnchorView<Content: View>: NSView {
 
     override func mouseExited(with event: NSEvent) {
         pointerLocation = nil
+        dismiss()
         onHover(false)
     }
 
@@ -116,8 +132,50 @@ final class IslandHoverAnchorView<Content: View>: NSView {
         let popup = self.popup ?? makePopup()
         popup.panel.collectionBehavior = window.collectionBehavior
         position(popup.panel, in: window, at: pointerLocation, size: popup.details.fittingSize)
+        if IslandHoverDetails.shown !== self {
+            // A nested row that the pointer entered earlier keeps out of the way of the newer row.
+            if IslandHoverDetails.shown != nil, IslandHoverDetails.shownEnter > enterOrder { return }
+            IslandHoverDetails.dismissShown()
+            IslandHoverDetails.shown = self
+            IslandHoverDetails.shownEnter = enterOrder
+            IslandHoverDetails.dismissShown = { [weak self] in self?.yield() }
+        }
         if popup.panel.parent !== window { window.addChildWindow(popup.panel, ordered: .above) }
         popup.panel.orderFrontRegardless()
+        startWatchdog()
+    }
+
+    private func startWatchdog() {
+        guard watchdog == nil else { return }
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] timer in
+            guard let self else { return timer.invalidate() }
+            MainActor.assumeIsolated { self.checkPointer() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        watchdog = timer
+    }
+
+    /// Another row took the details: hide them and clear this row's hover after the current view update.
+    private func yield() {
+        dismiss()
+        Task { @MainActor [weak self] in
+            guard let self, IslandHoverDetails.shown !== self else { return }
+            self.onHover(false)
+        }
+    }
+
+    private func checkPointer() {
+        guard let window, window.isVisible, !isHiddenOrHasHiddenAncestor else {
+            pointerLocation = nil
+            dismiss()
+            onHover(false)
+            return
+        }
+        let point = convert(window.convertPoint(fromScreen: mouseLocation()), from: nil)
+        guard !bounds.insetBy(dx: -1, dy: -1).contains(point) else { return }
+        pointerLocation = nil
+        dismiss()
+        onHover(false)
     }
 
     private func makePopup() -> (panel: OverlayPanel, details: Details) {
@@ -150,6 +208,12 @@ final class IslandHoverAnchorView<Content: View>: NSView {
     }
 
     func dismiss() {
+        watchdog?.invalidate()
+        watchdog = nil
+        if IslandHoverDetails.shown === self {
+            IslandHoverDetails.shown = nil
+            IslandHoverDetails.dismissShown = {}
+        }
         guard let panel = popup?.panel else { return }
         panel.parent?.removeChildWindow(panel)
         panel.orderOut(nil)
