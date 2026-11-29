@@ -45,3 +45,5 @@ Local changes to inherited code:
 - Show running conversations and pending approvals in HUD lists, status cards, and the main conversation page.
 - Preserve stored history and token totals. Use conversation terms in Chinese display text.
 - Fit four local metrics per HUD row, with fewer columns on narrow surfaces.
+
+- Read Antigravity quota from an installed agy in print mode when no agy runs. Antigravity 2.36 passes no CSRF token to its language server.
