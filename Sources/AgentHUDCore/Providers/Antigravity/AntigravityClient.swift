@@ -1,16 +1,21 @@
 import Foundation
 
-// Local service discovery and quota schema follow CodexBar (MIT). Only already-running services are queried.
+// Local service discovery and quota schema follow CodexBar (MIT). Only already-running services are queried; when none
+// answers, an installed agy prints its quota in read-only print mode.
 struct AntigravityClient: Sendable {
     var http = ProviderHTTP()
     var cli = AntigravityCLI()
+    var running: @Sendable () async throws -> [AntigravityService.Candidate] = { try await AntigravityService.running() }
+    var installedAgy: @Sendable () -> URL? = { AntigravityCLI.installed() }
     private static let statusRequest: ProviderJSON = .object(["metadata": .object([
         "ideName": .string("antigravity"), "extensionName": .string("antigravity"), "locale": .string("en"), "ideVersion": .string("unknown")
     ])])
 
     func fetch() async throws -> ProviderQuota {
-        let candidates = try await AntigravityService.running()
+        let candidates = try await running()
         guard !candidates.isEmpty else {
+            if let agy = installedAgy(), let result = try? await cli.quota(executable: agy) { return result }
+            try Task.checkCancellation()
             return ProviderQuota(notice: AdditionalSource.antigravity.isInstalled()
                 ? L10n.text("启动并登录 Antigravity 或 agy 后读取额度", "Start and sign in to Antigravity or agy to load quota") : nil)
         }
@@ -33,6 +38,7 @@ struct AntigravityClient: Sendable {
         }
         if let fallback { return fallback }
         // agy alone runs no server this app holds a token for; it prints the same summary, without naming the account.
+        // The running agy comes first; an installed one also answers while only the IDE runs.
         if let agy = AntigravityCLI.executable(of: candidates) {
             do { return try await cli.quota(executable: agy) }
             catch {
@@ -40,6 +46,8 @@ struct AntigravityClient: Sendable {
                 throw UsageProviderError(L10n.text("agy 正在运行，但读取不到它的额度", "agy is running, but its quota could not be read"))
             }
         }
+        if let agy = installedAgy(), let result = try? await cli.quota(executable: agy) { return result }
+        try Task.checkCancellation()
         throw UsageProviderError(L10n.text("Antigravity 本地服务未返回可读取的额度", "Antigravity's local service returned no readable quota"))
     }
 

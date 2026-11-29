@@ -18,6 +18,18 @@ struct AntigravityCLI: Sendable {
         }.first
     }
 
+    /// Where agy's installer and package managers put the program. An app started from Finder has no shell PATH,
+    /// so the places are fixed. Antigravity 2.36 and later show no CSRF token on any command line, so an installed
+    /// agy is the only way to read quota while no agy runs.
+    static let installLocations = [".local/bin/agy", "/opt/homebrew/bin/agy", "/usr/local/bin/agy"]
+
+    /// The first installed agy program, or nil when none is on this Mac.
+    static func installed(home: URL = FileManager.default.homeDirectoryForCurrentUser,
+                          locations: [String] = installLocations) -> URL? {
+        locations.lazy.map { $0.hasPrefix("/") ? URL(fileURLWithPath: $0) : home.appendingPathComponent($0) }
+            .first { FileManager.default.isExecutableFile(atPath: $0.path) }
+    }
+
     func quota(executable: URL) async throws -> ProviderQuota {
         try Self.usage(try ProviderJSON.read(try await printUsage(executable)))
     }
