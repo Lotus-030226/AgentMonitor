@@ -1,0 +1,5 @@
+{
+  "name": "agent-monitor",
+  "owner": { "name": "Agent Monitor" },
+  "plugins": [{ "name": "agent-monitor-reply", "source": "./" }]
+}

@@ -1,0 +1,5 @@
+{
+  "name": "agent-monitor-reply",
+  "version": "1.0.0",
+  "description": "Sends answers given in Agent Monitor's HUD into this Claude Code session as your next message."
+}

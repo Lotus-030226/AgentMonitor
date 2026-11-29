@@ -258,11 +258,17 @@ public final class DesktopApplication {
         didSet { showClaudeDesktopAsks() }
     }
 
+    /// Which sessions take a reply from `claudeDesktopReply`; nil means every session does.
+    public var claudeDesktopReplyReady: ((String) -> Bool)? {
+        didSet { showClaudeDesktopAsks() }
+    }
+
     /// The questions the Claude desktop app asks in its own window, which only its session logs record, among the requests
     /// the user is asked about. The demo has none.
     private func showClaudeDesktopAsks() {
         guard !options.demo else { return }
-        ClaudeDesktopAsks.show(store.view.recentSessions.filter(\.liveStatus).map(\.session), now: Date(), reply: claudeDesktopReply)
+        ClaudeDesktopAsks.show(store.view.recentSessions.filter(\.liveStatus).map(\.session), now: Date(), reply: claudeDesktopReply,
+                                 ready: claudeDesktopReplyReady)
     }
 
     /// Mirrors the requests waiting for the user onto the island: a new one is shown, and one the client took back

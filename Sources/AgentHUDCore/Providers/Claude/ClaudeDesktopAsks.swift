@@ -120,9 +120,11 @@ public enum ClaudeDesktopAsks {
     /// of the ones they asked before. Only the sessions whose live status is on are passed. With `reply`, a box's answer
     /// sends the words it stands for; without it, or for an offer, the card has no answers to give, and putting it away
     /// or leaving a question unanswered only hides it.
+    /// `ready` says which sessions take a reply; without it every session does.
     @MainActor
-    public static func show(_ sessions: [LiveSession], now: Date, in queue: PermissionRequests = .shared, reply: Reply? = nil) {
-        queue.updateNativeRequests(requests(for: sessions, now: now, replies: reply != nil), source: .claude) { request, decision in
+    public static func show(_ sessions: [LiveSession], now: Date, in queue: PermissionRequests = .shared, reply: Reply? = nil,
+                            ready: ((String) -> Bool)? = nil) {
+        queue.updateNativeRequests(requests(for: sessions, now: now, replies: reply != nil, ready: ready), source: .claude) { request, decision in
             guard let reply, request.nativeApproval == .clientReply, case .answer(let answers) = decision,
                   let words = words(answering: request, with: answers) else { return }
             try await reply(request.sessionID, words)
@@ -132,10 +134,11 @@ public enum ClaudeDesktopAsks {
     /// The cards for the questions `sessions` ask in the app's window at `now`. Each is shown until the session's log
     /// says it was answered; with `replies` a box can be answered here, else answering it is left to the app. A question
     /// whose words were not read in this run, one the ledger kept across a relaunch, has no card: its session still waits.
-    public static func requests(for sessions: [LiveSession], now: Date, replies: Bool = false) -> [PermissionRequest] {
+    public static func requests(for sessions: [LiveSession], now: Date, replies: Bool = false,
+                                ready: ((String) -> Bool)? = nil) -> [PermissionRequest] {
         sessions.compactMap { session in
             guard let ask = session.activity?.ask, ask.isWorded, stands(ask, at: now) else { return nil }
-            return request(ask, session: session, replies: replies)
+            return request(ask, session: session, replies: replies && (ready?(session.id) ?? true))
         }
     }
 

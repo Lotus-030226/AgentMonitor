@@ -139,6 +139,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
                 })
             }, maxVisibleAgentGroups: 2, updates: updates)
         self.desktop = desktop
+        // The agent-monitor-reply mod takes next-step answers into Claude sessions that started with it.
+        if !options.demo {
+            let channel = ClaudeDesktopReplyChannel()
+            channel.prepare()
+            desktop.claudeDesktopReplyReady = { channel.isReady($0) }
+            desktop.claudeDesktopReply = channel.reply
+        }
         controller.onShowDetails = { [weak desktop] in desktop?.showMain(.overview) }
         installMainMenu()
         desktop.start()
