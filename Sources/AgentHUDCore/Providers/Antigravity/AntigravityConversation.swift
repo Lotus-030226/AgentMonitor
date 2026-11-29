@@ -11,7 +11,11 @@ public enum AntigravityConversation {
         let id = sessionID.hasPrefix("antigravity:") ? String(sessionID.dropFirst("antigravity:".count)) : sessionID
         guard limit > 0, file.pathExtension == "db", !id.isEmpty,
               file.deletingPathExtension().lastPathComponent == id else { return [] }
-        return (try? read(file, since: since, limit: limit)) ?? []
+        return (try? read(ReadOnlySQLite(file), since: since, limit: limit).map(\.turn)) ?? []
+    }
+
+    static func latestTurn(in database: ReadOnlySQLite) throws -> (turn: ConversationTurn, observedAt: Date)? {
+        try read(database, since: .distantPast, limit: 1).last
     }
 
     private struct Step {
@@ -29,6 +33,7 @@ public enum AntigravityConversation {
         let id: String
         let prompt: String
         let started: Date
+        var observed: Date
         var reply: String?
         var lastText: String?
         var ended: Date?
@@ -48,8 +53,7 @@ public enum AntigravityConversation {
         }
     }
 
-    private static func read(_ file: URL, since: Date, limit: Int) throws -> [ConversationTurn] {
-        let database = try ReadOnlySQLite(file)
+    private static func read(_ database: ReadOnlySQLite, since: Date, limit: Int) throws -> [(turn: ConversationTurn, observedAt: Date)] {
         try database.requireTable("steps")
         var steps: [Step] = [], cursor: Int64?, prompts = 0, done = false
         // Tool steps are not conversation messages. Reading backwards stops at the requested prompt rather than
@@ -84,13 +88,22 @@ public enum AntigravityConversation {
         return assemble(steps.reversed(), since: since, limit: limit)
     }
 
-    private static func assemble(_ steps: ReversedCollection<[Step]>, since: Date, limit: Int) -> [ConversationTurn] {
-        var turns: [ConversationTurn] = [], open: Open?
+    private static func assemble(_ steps: ReversedCollection<[Step]>, since: Date, limit: Int) -> [(turn: ConversationTurn, observedAt: Date)] {
+        var turns: [(turn: ConversationTurn, observedAt: Date)] = [], open: Open?
+        func observe(_ step: Step) {
+            guard let current = open else { return }
+            var observed = current.observed
+            if let created = step.created, created > observed { observed = created }
+            if let completed = step.completed, completed > observed { observed = completed }
+            open?.observed = observed
+        }
         func close(at date: Date?) {
             guard let current = open else { return }
             let ended = current.ended ?? date.flatMap { $0 >= current.started ? $0 : nil }
-            turns.append(ConversationTurn(turnID: current.id, prompt: current.prompt,
-                reply: current.reply ?? (ended == nil ? nil : current.lastText), startedAt: current.started, endedAt: ended))
+            let observed = ended.map { max(current.observed, $0) } ?? current.observed
+            turns.append((ConversationTurn(turnID: current.id, prompt: current.prompt,
+                reply: current.reply ?? (ended == nil ? nil : current.lastText), startedAt: current.started, endedAt: ended),
+                observedAt: observed))
             open = nil
         }
         for step in steps {
@@ -99,10 +112,11 @@ public enum AntigravityConversation {
                 // Another user message establishes a new boundary, not a recorded completion of the old turn.
                 close(at: nil)
                 if let text = step.text, let created = step.created {
-                    open = Open(id: "step-\(step.index)", prompt: text, started: created)
+                    open = Open(id: "step-\(step.index)", prompt: text, started: created, observed: created)
                 }
             case 15:
                 guard open != nil else { continue }
+                observe(step)
                 if let text = step.text { open?.lastText = text }
                 // A completed model generation that requested tools is still inside its user's turn. StopPattern,
                 // token limits, filtering and terminal failures are ends; Incomplete, Partial and FunctionCall are not.
@@ -115,12 +129,13 @@ public enum AntigravityConversation {
                     if let ended = step.completed, ended >= open!.started { open?.ended = ended }
                 }
             case 2:
+                observe(step)
                 close(at: step.completed ?? step.created)
             default: break
             }
         }
         close(at: nil)
-        return Array(turns.filter { $0.startedAt >= since }.suffix(limit))
+        return Array(turns.filter { $0.turn.startedAt >= since }.suffix(limit))
     }
 
     /// The stored payload is a complete CortexStep: UserInput is field 19, PlannerResponse field 20. Field numbers and

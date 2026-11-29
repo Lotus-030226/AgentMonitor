@@ -130,6 +130,22 @@ enum AntigravitySessions: LocalSessionLayout {
             else { identities[identity] = event }
         }
         session.events = identities.values.sorted { ($0.timestamp, $0.id) < ($1.timestamp, $1.id) }
+        if let latest = try? AntigravityConversation.latestTurn(in: database) {
+            let ended = latest.turn.endedAt
+            let state: SessionTurn.State = ended == nil ? .running : .ended
+            let observed = ended ?? latest.observedAt
+            session.turns = [SessionTurn(
+                provider: AdditionalSource.antigravity.vendor,
+                sessionID: id,
+                turnID: latest.turn.turnID,
+                state: state,
+                startedAtMs: RecordCoding.milliseconds(latest.turn.startedAt),
+                observedAtMs: RecordCoding.milliseconds(observed)
+            )]
+            let eventTimes = session.events.map(\.timestamp)
+            session.startedAt = ([latest.turn.startedAt] + eventTimes).min()
+            session.lastActivity = ([latest.observedAt, ended].compactMap { $0 } + eventTimes).max()
+        }
         return ProviderSessions(sessions: [session], notice: incomplete
             ? L10n.text("部分 Antigravity 记录缺少可验证的时间或用量，未计入统计", "Some Antigravity records lack verifiable timestamps or usage and were excluded") : nil)
     }
