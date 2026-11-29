@@ -20,14 +20,14 @@ public enum SingleInstance {
             return true
         case .held(let holder):
             let alert = NSAlert()
-            alert.messageText = L10n.text("Agent HUD 已在运行", "Agent HUD is already running")
+            alert.messageText = L10n.text("\(AppResources.applicationName) 已在运行", "\(AppResources.applicationName) is already running")
             if let holder {
                 let place = (holder.path as NSString).abbreviatingWithTildeInPath
                 alert.informativeText = L10n.text("正在运行的是 \(place)。请先退出它，再打开这一个。",
                                                   "\(place) is running. Quit it first, then open this one.")
             } else {
-                alert.informativeText = L10n.text("请先退出正在运行的 Agent HUD，再打开这一个。",
-                                                  "Quit the Agent HUD that is running first, then open this one.")
+                alert.informativeText = L10n.text("请先退出正在运行的 \(AppResources.applicationName)，再打开这一个。",
+                                                  "Quit the \(AppResources.applicationName) that is running first, then open this one.")
             }
             alert.addButton(withTitle: L10n.text("好", "OK"))
             NSApp.activate()

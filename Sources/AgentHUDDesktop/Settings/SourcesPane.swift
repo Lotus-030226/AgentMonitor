@@ -395,7 +395,7 @@ struct ClientObserverStatus {
             detail = taken
         case .missing:
             state = L10n.text("未安装", "Not installed")
-            detail = L10n.text("Agent HUD 下次启动时安装。", "Installed when Agent HUD next starts.")
+            detail = L10n.text("\(AppResources.applicationName) 下次启动时安装。", "Installed when \(AppResources.applicationName) next starts.")
         case .installed:
             state = L10n.text("已安装", "Installed")
             if let unsupported {

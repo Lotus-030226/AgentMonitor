@@ -202,7 +202,7 @@ final class StatusMenuContentView: NSView, NSViewToolTipOwner {
         addSubview(hosting)
         setAccessibilityElement(true)
         setAccessibilityRole(.menu)
-        setAccessibilityLabel("Agent HUD")
+        setAccessibilityLabel(AppResources.applicationName)
     }
 
     @available(*, unavailable)
