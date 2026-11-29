@@ -142,7 +142,7 @@ private struct MainWindowView: View {
     private func sidebar(_ theme: Theme) -> some View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 9) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
+                Image(nsImage: AppResources.applicationIcon)
                     .resizable().scaledToFit().frame(width: 32, height: 32)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {

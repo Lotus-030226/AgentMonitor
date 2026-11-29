@@ -207,7 +207,7 @@ struct SettingsSidebar: View {
             }
             Spacer()
             HStack(spacing: 10) {
-                Image(nsImage: NSApplication.shared.applicationIconImage)
+                Image(nsImage: AppResources.applicationIcon)
                     .resizable().scaledToFit().frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(AppResources.applicationName).font(.ui(12, .semibold)).foregroundStyle(theme.text)
