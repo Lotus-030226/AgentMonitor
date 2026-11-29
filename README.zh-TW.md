@@ -8,7 +8,7 @@
 
 [English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md)
 
-[下載最新版本](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [1.1.1 Apple Silicon 安裝包](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.1.1/AgentMonitor-1.1.1-macOS-arm64.zip)
+[下載最新版本](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [1.2.0 Apple Silicon 安裝包](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.2.0/AgentMonitor-1.2.0-macOS-arm64.zip)
 
 ## 功能
 
@@ -25,7 +25,7 @@
 
 需要 **macOS 14 以上**。目前下載包支援 **Apple Silicon（arm64）**。
 
-1. 從版本頁下載 `AgentMonitor-1.1.1-macOS-arm64.zip`。
+1. 從版本頁下載 `AgentMonitor-1.2.0-macOS-arm64.zip`。
 2. 解壓縮後，將 **Agent Monitor.app** 拖入「應用程式」。
 3. 從「應用程式」開啟 App。
 

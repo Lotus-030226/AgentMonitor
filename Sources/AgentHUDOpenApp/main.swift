@@ -108,7 +108,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         let controller = LocalMonitorController(store: localStore)
         self.localStore = localStore
         self.localController = controller
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1.1"
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.2.0"
         // This fixture applies only to demo launches. Production ignores the flag.
         let demoUpdate: UpdateCheckState = options.demo && arguments.contains("--demo-update-available")
             ? .available(UpdateRelease(version: "1.2.0",
