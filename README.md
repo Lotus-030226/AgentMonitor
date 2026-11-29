@@ -8,7 +8,7 @@ A native macOS app for AI agent activity and local system monitoring. A floating
 
 **English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md)
 
-[Download the latest release](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [Version 1.2.0 for Apple Silicon](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.2.0/AgentMonitor-1.2.0-macOS-arm64.zip)
+[Download the latest release](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [Version 1.3.0 for Apple Silicon](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.3.0/AgentMonitor-1.3.0-macOS-arm64.zip)
 
 ## Features
 
@@ -25,7 +25,7 @@ A native macOS app for AI agent activity and local system monitoring. A floating
 
 Requires **macOS 14 or later**. The current download supports **Apple Silicon (arm64)**.
 
-1. Download `AgentMonitor-1.2.0-macOS-arm64.zip` from the release page.
+1. Download `AgentMonitor-1.3.0-macOS-arm64.zip` from the release page.
 2. Extract the ZIP and drag **Agent Monitor.app** to **Applications**.
 3. Open the app from Applications.
 
@@ -43,6 +43,15 @@ Open the floating HUD for agent details and the local summary. Click a summary i
 | `⌘Q` | Quit |
 
 Sign in through each provider's installed client. Agent Monitor uses existing local accounts; it has no separate account or credential-entry screen. For Claude Code, run `claude auth login`, check `claude auth status`, then refresh in Agent Monitor Settings. Conversation activity can appear even when quota is unavailable.
+
+To answer the Claude desktop app's next-step questions from the HUD, install the reply mod once in a terminal. Clone this repository, then run:
+
+```bash
+claude plugin marketplace add <repository>/integrations/claude-desktop-reply
+claude plugin install agent-monitor-reply@agent-monitor --scope user
+```
+
+Claude Code sessions that start after this take HUD answers. Other sessions show the question, and you answer it in Claude. An answer that starts with `!` or `/` is refused.
 
 Client hooks and launch at login are off on first launch. Enable hooks under **Settings → General → Client hooks** when needed. Hook support varies by client.
 

@@ -8,7 +8,7 @@
 
 [English](README.md) · **繁體中文** · [简体中文](README.zh-CN.md)
 
-[下載最新版本](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [1.2.0 Apple Silicon 安裝包](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.2.0/AgentMonitor-1.2.0-macOS-arm64.zip)
+[下載最新版本](https://github.com/Lotus-030226/AgentMonitor/releases/latest) · [1.3.0 Apple Silicon 安裝包](https://github.com/Lotus-030226/AgentMonitor/releases/download/v1.3.0/AgentMonitor-1.3.0-macOS-arm64.zip)
 
 ## 功能
 
@@ -25,7 +25,7 @@
 
 需要 **macOS 14 以上**。目前下載包支援 **Apple Silicon（arm64）**。
 
-1. 從版本頁下載 `AgentMonitor-1.2.0-macOS-arm64.zip`。
+1. 從版本頁下載 `AgentMonitor-1.3.0-macOS-arm64.zip`。
 2. 解壓縮後，將 **Agent Monitor.app** 拖入「應用程式」。
 3. 從「應用程式」開啟 App。
 
@@ -43,6 +43,15 @@ App 使用 ad-hoc 簽署，沒有 Developer ID 憑證，也未經 Apple 公證�
 | `⌘Q` | 結束 App |
 
 請在各供應者已安裝的客戶端登入。Agent Monitor 使用既有本機帳戶，沒有獨立帳戶或憑證輸入畫面。Claude Code 可先執行 `claude auth login`，再以 `claude auth status` 檢查，最後回到 Agent Monitor 設定重新整理。即使額度無法取得，仍可能顯示對話活動。
+
+若要在 HUD 回答 Claude 桌面 App 的下一步問題，請在終端機安裝一次回覆 mod。先 clone 本倉庫，再執行：
+
+```bash
+claude plugin marketplace add <倉庫路徑>/integrations/claude-desktop-reply
+claude plugin install agent-monitor-reply@agent-monitor --scope user
+```
+
+安裝後才啟動的 Claude Code 工作階段可以接收 HUD 的回答；其他工作階段只顯示問題，請到 Claude 裡回答。以 `!` 或 `/` 開頭的回答會被拒絕。
 
 首次啟動預設關閉客戶端 hooks 與登入時啟動。需要時，在「設定 → 通用 → Client hooks」啟用；各客戶端的支援範圍不同。
 
